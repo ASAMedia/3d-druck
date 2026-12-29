@@ -1,7 +1,6 @@
 // Preise und Richtwerte: Änderungen nur hier vornehmen.
 const PREISE = {
-  filamentCtProGramm: 5, // PLA, PETG, TPU; zugleich Mindestpreis für anderes Filament
-  aufschlagAnderes: 0.25, // auf den Einkaufspreis bei anderem Filament
+  filamentCtProGramm: 5,
   druckzeitCtProStunde: 30,
   druckzeitEigenesCtProStunde: 40,
   rundungCt: 50,
@@ -23,20 +22,11 @@ function leseZahl(text) {
   return /^\d+(\.\d*)?$|^\.\d+$/.test(t) ? Number(t) : NaN;
 }
 
-// Grammpreis in Cent. art: "standard" (PLA, PETG, TPU), "anderes" oder "eigenes".
-function grammpreisCt(art, euroProKg) {
-  if (art === "eigenes") return 0;
-  if (art === "standard") return PREISE.filamentCtProGramm;
-  // 1 € pro kg entspricht 0,1 ct pro Gramm
-  const mitAufschlag = (euroProKg / 10) * (1 + PREISE.aufschlagAnderes);
-  return Math.max(mitAufschlag, PREISE.filamentCtProGramm);
-}
-
-function berechnePreis({ art, gramm, minuten, euroProKg }) {
-  const proGrammCt = grammpreisCt(art, euroProKg);
-  const proStundeCt =
-    art === "eigenes" ? PREISE.druckzeitEigenesCtProStunde : PREISE.druckzeitCtProStunde;
-  const filamentCt = art === "eigenes" ? 0 : gramm * proGrammCt;
+function berechnePreis({ gramm, minuten, eigenesFilament }) {
+  const proStundeCt = eigenesFilament
+    ? PREISE.druckzeitEigenesCtProStunde
+    : PREISE.druckzeitCtProStunde;
+  const filamentCt = eigenesFilament ? 0 : gramm * PREISE.filamentCtProGramm;
   const druckzeitCt = (minuten * proStundeCt) / 60;
   const summeCt = filamentCt + druckzeitCt;
   // Kleiner Abzug, damit Rechenungenauigkeiten nicht zu 50 ct zu viel führen.
@@ -45,7 +35,6 @@ function berechnePreis({ art, gramm, minuten, euroProKg }) {
   const preisCt = Math.max(gerundetCt, PREISE.mindestpreisCt);
   const kwh = STROM.kwhProDruck + (minuten / 60) * STROM.kwhProStunde;
   return {
-    proGrammCt,
     proStundeCt,
     filamentCt,
     druckzeitCt,
@@ -58,5 +47,5 @@ function berechnePreis({ art, gramm, minuten, euroProKg }) {
 }
 
 if (typeof module !== "undefined") {
-  module.exports = { PREISE, STROM, leseZahl, grammpreisCt, berechnePreis };
+  module.exports = { PREISE, STROM, leseZahl, berechnePreis };
 }
