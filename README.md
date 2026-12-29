@@ -7,7 +7,7 @@ Seite: https://asamedia.github.io/3d-druck/
 ## Preise ändern
 
 1. In `preis.js` die Werte unter `PREISE` anpassen. Der Strompreis steht unter `STROM`.
-2. In `index.html` die Tabelle „Preise“ und den Hinweis zum Aufrunden angleichen.
+2. In `index.html` die Tabelle „Preise“, die Texte bei der Filamentauswahl und den Hinweis zum Aufrunden angleichen. Dort auch die Versionsnummer in `preis.js?v=…` erhöhen, damit Browser die neuen Preise laden.
 3. Mit `node --test` prüfen. Nach einer Preisänderung müssen auch die erwarteten Werte in `preis.test.js` angepasst werden.
 
 ## Stromrichtwert

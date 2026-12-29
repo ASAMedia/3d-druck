@@ -58,7 +58,7 @@
   .feld input {
     width: 100%;
     height: 3.25rem;
-    padding: 0 4rem 0 .9rem;
+    padding: 0 5rem 0 .9rem;
     border: 1.5px solid var(--feldrand);
     border-radius: .5rem;
     background: var(--grund);
@@ -76,18 +76,24 @@
     pointer-events: none;
   }
   .feld input[aria-invalid="true"] { border-color: var(--fehler); }
-  .feld input:disabled { opacity: .45; }
   input:focus-visible { outline: 3px solid var(--akzent); outline-offset: 2px; }
-  .haken {
+  fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+  legend { margin-bottom: .3rem; padding: 0; font-weight: 600; }
+  .wahl {
     display: flex;
-    align-items: center;
-    gap: .7rem;
-    min-height: 2.75rem;
+    gap: .75rem;
+    align-items: flex-start;
     margin: 0;
+    padding: .7rem .9rem;
+    border: 1.5px solid var(--linie);
+    border-radius: .5rem;
     font-weight: 400;
     cursor: pointer;
   }
-  .haken input { width: 1.4rem; height: 1.4rem; margin: 0; accent-color: var(--akzent); }
+  .wahl + .wahl { margin-top: .5rem; }
+  .wahl:has(:checked) { border-color: var(--akzent); background: var(--flaeche); }
+  .wahl input { flex: none; width: 1.25rem; height: 1.25rem; margin: .15rem 0 0; accent-color: var(--akzent); }
+  .wahl small { display: block; color: var(--leise); font-size: .9rem; line-height: 1.4; }
   .hinweis { margin: .75rem 0 0; color: var(--leise); font-size: .95rem; }
   .fehler { margin: .75rem 0 0; color: var(--fehler); font-weight: 600; }
 
@@ -130,8 +136,21 @@
 
   <form id="formular" autocomplete="off" novalidate>
     <div class="felder">
-      <div class="breit">
-        <label for="gramm">Filament</label>
+      <fieldset class="breit">
+        <legend>Welches Filament?</legend>
+        <label class="wahl"><input type="radio" name="art" value="standard" checked>
+          <span>PLA, PETG oder TPU<small>5 ct pro Gramm</small></span></label>
+        <label class="wahl"><input type="radio" name="art" value="eigenes">
+          <span>Eigenes Filament<small>Nur PLA, PETG oder TPU, ohne Fasern und nicht nachleuchtend</small></span></label>
+        <label class="wahl"><input type="radio" name="art" value="anderes">
+          <span>Anderes Filament<small>Nur nach Absprache, Einkaufspreis plus 25&nbsp;%</small></span></label>
+      </fieldset>
+      <div class="breit" id="kiloFeld" hidden>
+        <label for="kilopreis">Einkaufspreis</label>
+        <div class="feld"><input id="kilopreis" type="text" inputmode="decimal" maxlength="7"><span>€ pro kg</span></div>
+      </div>
+      <div class="breit" id="grammFeld">
+        <label for="gramm">Gewicht</label>
         <div class="feld"><input id="gramm" type="text" inputmode="decimal" maxlength="7"><span>Gramm</span></div>
       </div>
       <div>
@@ -142,9 +161,8 @@
         <label for="minuten" aria-hidden="true">&nbsp;</label>
         <div class="feld"><input id="minuten" type="text" inputmode="numeric" maxlength="5" aria-label="Druckzeit, Minuten"><span>Min.</span></div>
       </div>
-      <label class="haken breit"><input id="eigenes" type="checkbox"> Ich bringe eigenes Filament mit</label>
     </div>
-    <p class="hinweis">Beide Werte zeigt dir der Slicer nach dem Slicen an.</p>
+    <p class="hinweis">Gewicht und Druckzeit zeigt dir der Slicer nach dem Slicen an.</p>
     <p class="fehler" id="fehler" role="alert" hidden>Bitte gib nur Zahlen ein, zum Beispiel 20 oder 12,5.</p>
   </form>
 
@@ -164,9 +182,10 @@
 
   <h2>Preise</h2>
   <table class="preisliste">
-    <tr><td>Filament</td><td>5 ct pro Gramm</td></tr>
+    <tr><td>PLA, PETG, TPU</td><td>5 ct pro Gramm</td></tr>
     <tr><td>Druckzeit</td><td>0,30 € pro Stunde</td></tr>
-    <tr><td>Eigenes Filament</td><td>nur Druckzeit</td></tr>
+    <tr><td>Eigenes Filament</td><td>nur Druckzeit, 0,40 € pro Stunde</td></tr>
+    <tr><td>Anderes Filament</td><td>Einkaufspreis plus 25&nbsp;%, mindestens 5 ct pro Gramm</td></tr>
     <tr><td>Summe</td><td>auf volle 50 ct aufgerundet</td></tr>
     <tr><td>Mindestpreis</td><td>1,00 € pro Druck</td></tr>
   </table>
@@ -181,7 +200,7 @@
   <footer>Deine Eingaben bleiben auf deinem Gerät und werden nicht gespeichert.</footer>
 </main>
 
-<script src="preis.js"></script>
+<script src="preis.js?v=2"></script>
 <script>
   const $ = (id) => document.getElementById(id);
   const zahl = (wert, stellen) =>
@@ -196,22 +215,30 @@
   }
 
   function aktualisieren() {
-    const eigenes = $("eigenes").checked;
-    $("gramm").disabled = eigenes;
+    const art = document.querySelector("input[name=art]:checked").value;
+    $("kiloFeld").hidden = art !== "anderes";
+    $("grammFeld").hidden = art === "eigenes";
+
+    const benoetigt = ["stunden", "minuten"];
+    if (art !== "eigenes") benoetigt.push("gramm");
+    if (art === "anderes") benoetigt.push("kilopreis");
 
     const werte = {};
     let ungueltig = false;
-    for (const id of ["gramm", "stunden", "minuten"]) {
-      const wert = leseZahl($(id).value);
-      const falsch = Number.isNaN(wert) && !(id === "gramm" && eigenes);
+    for (const id of benoetigt) {
+      werte[id] = leseZahl($(id).value);
+      const falsch = Number.isNaN(werte[id]);
       $(id).setAttribute("aria-invalid", String(falsch));
       ungueltig = ungueltig || falsch;
-      werte[id] = wert;
     }
     $("fehler").hidden = !ungueltig;
 
     const minuten = (werte.stunden || 0) * 60 + (werte.minuten || 0);
-    const fertig = !ungueltig && minuten > 0 && (eigenes || werte.gramm > 0);
+    const fertig =
+      !ungueltig &&
+      minuten > 0 &&
+      (art === "eigenes" || werte.gramm > 0) &&
+      (art !== "anderes" || werte.kilopreis > 0);
     $("details").hidden = !fertig;
     $("leer").hidden = fertig;
     if (!fertig) {
@@ -219,13 +246,16 @@
       return;
     }
 
-    const e = berechnePreis({ gramm: werte.gramm || 0, minuten, eigenesFilament: eigenes });
+    const e = berechnePreis({ art, gramm: werte.gramm, minuten, euroProKg: werte.kilopreis });
     $("preis").textContent = euro(e.preisCt);
-    $("zeileFilament").hidden = eigenes;
-    $("filamentText").textContent =
-      "Filament, " + werte.gramm?.toLocaleString("de-DE") + " g";
-    $("filamentCt").textContent = euro(e.filamentCt);
-    $("zeitText").textContent = "Druckzeit, " + dauer(minuten);
+    $("zeileFilament").hidden = art === "eigenes";
+    if (art !== "eigenes") {
+      const proGramm = e.proGrammCt.toLocaleString("de-DE", { maximumFractionDigits: 2 });
+      $("filamentText").textContent =
+        werte.gramm.toLocaleString("de-DE") + " g Filament zu " + proGramm + " ct";
+      $("filamentCt").textContent = euro(e.filamentCt);
+    }
+    $("zeitText").textContent = dauer(minuten) + " zu " + e.proStundeCt + " ct pro Stunde";
     $("zeitCt").textContent = euro(e.druckzeitCt);
     $("rundungText").textContent = e.mindestpreisGilt
       ? "Es gilt der Mindestpreis"
