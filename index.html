@@ -172,6 +172,8 @@
   .wahl:has(:checked) { border-color: var(--akzent); background: var(--flaeche); }
   .wahl input { flex: none; width: 1.25rem; height: 1.25rem; margin: .15rem 0 0; accent-color: var(--akzent); }
   .wahl small { display: block; color: var(--leise); font-size: .9rem; line-height: 1.4; }
+  a { color: var(--akzent); }
+  a:focus-visible { outline: 3px solid var(--akzent); outline-offset: 2px; }
   .hinweis { margin: .75rem 0 0; color: var(--leise); font-size: .95rem; }
   .fehler { margin: .75rem 0 0; color: var(--fehler); font-weight: 600; }
 
@@ -211,7 +213,7 @@
 <body>
 <main>
   <h1>Was kostet mein 3D-Druck?</h1>
-  <p class="unter">Für private Drucke, Testphase bis Ostern 2027</p>
+  <p class="unter">Für private Drucke auf dem Snapmaker U1</p>
 
   <form id="formular" autocomplete="off" novalidate>
     <div class="felder">
@@ -231,7 +233,7 @@
         <button class="zeitfeld leer" id="zeit" type="button" aria-haspopup="dialog" aria-labelledby="zeitLabel zeit">Zeit auswählen</button>
       </div>
     </div>
-    <p class="hinweis">Gewicht und Druckzeit zeigt dir der Slicer nach dem Slicen an.</p>
+    <p class="hinweis">Gewicht und Druckzeit findest du selbst heraus: Öffne dein Modell im kostenlosen Slicer <a href="https://www.snapmaker.com/de-DE/snapmaker-orca" target="_blank" rel="noopener">Snapmaker Orca</a>, wähle den Snapmaker U1 als Drucker und slice es.</p>
     <p class="fehler" id="fehler" role="alert" hidden>Bitte gib nur Zahlen ein, zum Beispiel 20 oder 12,5.</p>
   </form>
 
