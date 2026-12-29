@@ -51,8 +51,7 @@
   .unter { margin: .6rem 0 1.5rem; color: var(--leise); text-wrap: balance; }
   h2 { margin: 2rem 0 .5rem; font-size: 1.1rem; color: var(--akzent); }
 
-  .felder { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
-  .breit { grid-column: 1 / -1; }
+  .felder { display: grid; gap: 1rem; }
   label { display: block; margin-bottom: .3rem; font-weight: 600; }
   .feld { position: relative; }
   .feld input {
@@ -75,8 +74,87 @@
     color: var(--leise);
     pointer-events: none;
   }
+  .zeitfeld {
+    width: 100%;
+    height: 3.25rem;
+    padding: 0 .9rem;
+    border: 1.5px solid var(--feldrand);
+    border-radius: .5rem;
+    background: var(--grund);
+    color: var(--text);
+    font: inherit;
+    font-size: 1.25rem;
+    text-align: left;
+    cursor: pointer;
+  }
+  .zeitfeld.leer { color: var(--leise); font-size: 1.0625rem; }
+  dialog {
+    width: min(22rem, calc(100vw - 2rem));
+    padding: 1.25rem;
+    border: 0;
+    border-radius: 1rem;
+    background: var(--grund);
+    color: var(--text);
+  }
+  dialog::backdrop { background: rgb(0 0 0 / .5); }
+  dialog h2 { margin: 0 0 .75rem; color: var(--text); text-align: center; }
+  .raeder {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr auto;
+    align-items: center;
+    gap: .5rem;
+    padding: 0 1rem;
+  }
+  .raeder::before {
+    content: "";
+    position: absolute;
+    inset: 50% 0 auto;
+    height: 2.75rem;
+    transform: translateY(-50%);
+    border-radius: .5rem;
+    background: var(--flaeche);
+  }
+  .raeder > * { position: relative; }
+  .rad {
+    height: 13.75rem;
+    padding: 5.5rem 0;
+    overflow-y: scroll;
+    overscroll-behavior: contain;
+    scroll-snap-type: y mandatory;
+    scrollbar-width: none;
+    border-radius: .5rem;
+    font-size: 1.35rem;
+    font-variant-numeric: tabular-nums;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-mask-image: linear-gradient(transparent, #000 40%, #000 60%, transparent);
+    mask-image: linear-gradient(transparent, #000 40%, #000 60%, transparent);
+  }
+  .rad::-webkit-scrollbar { display: none; }
+  .rad div {
+    height: 2.75rem;
+    line-height: 2.75rem;
+    text-align: right;
+    padding-right: .25rem;
+    scroll-snap-align: center;
+    cursor: pointer;
+  }
+  .rad:focus-visible { outline: 3px solid var(--akzent); outline-offset: -3px; }
+  .fertig {
+    width: 100%;
+    height: 3rem;
+    margin-top: 1rem;
+    border: 0;
+    border-radius: .5rem;
+    background: var(--akzent);
+    color: var(--grund);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
   .feld input[aria-invalid="true"] { border-color: var(--fehler); }
-  input:focus-visible { outline: 3px solid var(--akzent); outline-offset: 2px; }
+  input:focus-visible, button:focus-visible { outline: 3px solid var(--akzent); outline-offset: 2px; }
   fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
   legend { margin-bottom: .3rem; padding: 0; font-weight: 600; }
   .wahl {
@@ -137,29 +215,36 @@
 
   <form id="formular" autocomplete="off" novalidate>
     <div class="felder">
-      <fieldset class="breit">
+      <fieldset>
         <legend>Welches Filament?</legend>
         <label class="wahl"><input type="radio" name="art" value="unser" checked>
           <span>Unser Filament<small>PLA, PETG oder TPU</small></span></label>
         <label class="wahl"><input type="radio" name="art" value="eigenes">
           <span>Eigenes Filament<small>Gleiche Sorten, ohne Fasern und nicht nachleuchtend</small></span></label>
       </fieldset>
-      <div class="breit" id="grammFeld">
+      <div id="grammFeld">
         <label for="gramm">Gewicht</label>
         <div class="feld"><input id="gramm" type="text" inputmode="decimal" maxlength="7"><span>Gramm</span></div>
       </div>
       <div>
-        <label for="stunden">Druckzeit</label>
-        <div class="feld"><input id="stunden" type="text" inputmode="decimal" maxlength="5" aria-label="Druckzeit, Stunden"><span>Std.</span></div>
-      </div>
-      <div>
-        <label for="minuten" aria-hidden="true">&nbsp;</label>
-        <div class="feld"><input id="minuten" type="text" inputmode="numeric" maxlength="5" aria-label="Druckzeit, Minuten"><span>Min.</span></div>
+        <label for="zeit" id="zeitLabel">Druckzeit</label>
+        <button class="zeitfeld leer" id="zeit" type="button" aria-haspopup="dialog" aria-labelledby="zeitLabel zeit">Zeit auswählen</button>
       </div>
     </div>
     <p class="hinweis">Gewicht und Druckzeit zeigt dir der Slicer nach dem Slicen an.</p>
     <p class="fehler" id="fehler" role="alert" hidden>Bitte gib nur Zahlen ein, zum Beispiel 20 oder 12,5.</p>
   </form>
+
+  <dialog id="zeitDialog" aria-labelledby="zeitTitel">
+    <h2 id="zeitTitel">Druckzeit</h2>
+    <div class="raeder">
+      <div class="rad" id="stunden" role="spinbutton" tabindex="0" aria-label="Stunden" data-max="99"></div>
+      <span aria-hidden="true">Std.</span>
+      <div class="rad" id="minuten" role="spinbutton" tabindex="0" aria-label="Minuten" data-max="59"></div>
+      <span aria-hidden="true">Min.</span>
+    </div>
+    <button class="fertig" id="fertig" type="button">Fertig</button>
+  </dialog>
 
   <section class="ergebnis" aria-live="polite" aria-atomic="true">
     <p>Dein Preis</p>
@@ -211,23 +296,78 @@
     return [h ? h + " Std." : "", m ? m + " Min." : ""].filter(Boolean).join(" ");
   }
 
+  // Auswahlrad: Der Wert ist immer die Zahl in der Mitte.
+  const zeit = { stunden: 0, minuten: 0 };
+
+  function baueRad(id) {
+    const rad = $(id);
+    const max = Number(rad.dataset.max);
+    for (let i = 0; i <= max; i++) {
+      const zeile = document.createElement("div");
+      zeile.textContent = i;
+      zeile.addEventListener("click", () => {
+        const ruhig = matchMedia("(prefers-reduced-motion: reduce)").matches;
+        rad.scrollTo({ top: i * hoehe(), behavior: ruhig ? "auto" : "smooth" });
+      });
+      rad.append(zeile);
+    }
+    const hoehe = () => rad.firstChild.getBoundingClientRect().height;
+
+    function merke(wert) {
+      zeit[id] = Math.min(max, Math.max(0, wert));
+      rad.setAttribute("aria-valuenow", zeit[id]);
+      aktualisieren();
+    }
+    function springe(wert) {
+      merke(wert);
+      rad.scrollTo({ top: zeit[id] * hoehe(), behavior: "instant" });
+    }
+
+    rad.setAttribute("aria-valuemin", 0);
+    rad.setAttribute("aria-valuemax", max);
+    rad.setAttribute("aria-valuenow", 0);
+    rad.addEventListener("scroll", () => {
+      if (!$("zeitDialog").open) return;
+      const wert = Math.round(rad.scrollTop / hoehe());
+      if (wert !== zeit[id]) merke(wert);
+    });
+
+    let getippt = "";
+    let uhr;
+    rad.addEventListener("keydown", (ereignis) => {
+      const schritte = { ArrowDown: 1, ArrowUp: -1, PageDown: 10, PageUp: -10, Home: -max, End: max };
+      if (ereignis.key in schritte) {
+        springe(zeit[id] + schritte[ereignis.key]);
+      } else if (/^\d$/.test(ereignis.key)) {
+        // Zwei Ziffern kurz nacheinander ergeben eine Zahl, z. B. 3 und 7 = 37.
+        getippt = (getippt + ereignis.key).slice(-2);
+        clearTimeout(uhr);
+        uhr = setTimeout(() => (getippt = ""), 1200);
+        springe(Number(getippt));
+      } else if (ereignis.key === "Enter") {
+        $("zeitDialog").close();
+      } else {
+        return;
+      }
+      ereignis.preventDefault();
+    });
+    return () => springe(zeit[id]);
+  }
+
   function aktualisieren() {
     const eigenes = document.querySelector("input[name=art]:checked").value === "eigenes";
     $("grammFeld").hidden = eigenes;
-    const benoetigt = eigenes ? ["stunden", "minuten"] : ["gramm", "stunden", "minuten"];
 
-    const werte = {};
-    let ungueltig = false;
-    for (const id of benoetigt) {
-      werte[id] = leseZahl($(id).value);
-      const falsch = Number.isNaN(werte[id]);
-      $(id).setAttribute("aria-invalid", String(falsch));
-      ungueltig = ungueltig || falsch;
-    }
+    const gramm = eigenes ? null : leseZahl($("gramm").value);
+    const ungueltig = Number.isNaN(gramm);
+    $("gramm").setAttribute("aria-invalid", String(ungueltig));
     $("fehler").hidden = !ungueltig;
 
-    const minuten = (werte.stunden || 0) * 60 + (werte.minuten || 0);
-    const fertig = !ungueltig && minuten > 0 && (eigenes || werte.gramm > 0);
+    const minuten = zeit.stunden * 60 + zeit.minuten;
+    $("zeit").textContent = minuten > 0 ? dauer(minuten) : "Zeit auswählen";
+    $("zeit").classList.toggle("leer", minuten === 0);
+
+    const fertig = minuten > 0 && (eigenes || gramm > 0);
     $("details").hidden = !fertig;
     $("leer").hidden = fertig;
     if (!fertig) {
@@ -235,12 +375,12 @@
       return;
     }
 
-    const e = berechnePreis({ gramm: werte.gramm, minuten, eigenesFilament: eigenes });
+    const e = berechnePreis({ gramm, minuten, eigenesFilament: eigenes });
     $("preis").textContent = euro(e.preisCt);
     $("zeileFilament").hidden = eigenes;
     if (!eigenes) {
       $("filamentText").textContent =
-        werte.gramm.toLocaleString("de-DE") + " g Filament zu " + PREISE.filamentCtProGramm + " ct";
+        gramm.toLocaleString("de-DE") + " g Filament zu " + PREISE.filamentCtProGramm + " ct";
       $("filamentCt").textContent = euro(e.filamentCt);
     }
     $("zeitText").textContent = dauer(minuten) + " zu " + e.proStundeCt + " ct pro Stunde";
@@ -254,6 +394,20 @@
       Math.round(e.stromCt) + " ct. Du zahlst dafür nichts extra.";
   }
 
+  const radStellen = ["stunden", "minuten"].map(baueRad);
+  $("zeit").addEventListener("click", () => {
+    $("zeitDialog").showModal();
+    radStellen.forEach((stelle) => stelle());
+  });
+  $("fertig").addEventListener("click", () => $("zeitDialog").close());
+  $("zeitDialog").addEventListener("click", (ereignis) => {
+    // Klick neben das Fenster schließt es ebenfalls.
+    const r = $("zeitDialog").getBoundingClientRect();
+    const drin =
+      ereignis.clientX >= r.left && ereignis.clientX <= r.right &&
+      ereignis.clientY >= r.top && ereignis.clientY <= r.bottom;
+    if (!drin) $("zeitDialog").close();
+  });
   $("formular").addEventListener("input", aktualisieren);
   $("formular").addEventListener("submit", (ereignis) => ereignis.preventDefault());
   aktualisieren();
