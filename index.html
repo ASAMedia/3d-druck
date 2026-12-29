@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="description" content="Kostenrechner für private 3D-Drucke">
+<title>Was kostet mein 3D-Druck?</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23c2410c'/><path d='M9 8h14M16 8v6m-6 10h12M11 19h10' stroke='white' stroke-width='3' stroke-linecap='round'/></svg>">
+<style>
+  :root {
+    color-scheme: light dark;
+    --grund: #ffffff;
+    --flaeche: #f4f2ef;
+    --text: #1c1917;
+    --leise: #5c5650;
+    --linie: #d9d4ce;
+    --feldrand: #8a827a;
+    --akzent: #c2410c;
+    --fehler: #b91c1c;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --grund: #1a1816;
+      --flaeche: #272421;
+      --text: #f5f2ee;
+      --leise: #b8b0a7;
+      --linie: #423d38;
+      --feldrand: #857c73;
+      --akzent: #fb8a4c;
+      --fehler: #fca5a5;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--grund);
+    color: var(--text);
+    font: 1.0625rem/1.5 system-ui, "Segoe UI", Roboto, sans-serif;
+  }
+  main { max-width: 30rem; margin: 0 auto; padding: 1.5rem 1.25rem 3rem; }
+  h1 {
+    margin: 0;
+    padding-bottom: .6rem;
+    border-bottom: 3px solid var(--akzent);
+    font-size: 1.65rem;
+    line-height: 1.2;
+    text-wrap: balance;
+  }
+  p { text-wrap: pretty; }
+  .unter { margin: .6rem 0 1.5rem; color: var(--leise); text-wrap: balance; }
+  h2 { margin: 2rem 0 .5rem; font-size: 1.1rem; color: var(--akzent); }
+
+  .felder { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  .breit { grid-column: 1 / -1; }
+  label { display: block; margin-bottom: .3rem; font-weight: 600; }
+  .feld { position: relative; }
+  .feld input {
+    width: 100%;
+    height: 3.25rem;
+    padding: 0 4rem 0 .9rem;
+    border: 1.5px solid var(--feldrand);
+    border-radius: .5rem;
+    background: var(--grund);
+    color: var(--text);
+    font: inherit;
+    font-size: 1.25rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .feld span {
+    position: absolute;
+    right: .9rem;
+    top: 0;
+    line-height: 3.25rem;
+    color: var(--leise);
+    pointer-events: none;
+  }
+  .feld input[aria-invalid="true"] { border-color: var(--fehler); }
+  .feld input:disabled { opacity: .45; }
+  input:focus-visible { outline: 3px solid var(--akzent); outline-offset: 2px; }
+  .haken {
+    display: flex;
+    align-items: center;
+    gap: .7rem;
+    min-height: 2.75rem;
+    margin: 0;
+    font-weight: 400;
+    cursor: pointer;
+  }
+  .haken input { width: 1.4rem; height: 1.4rem; margin: 0; accent-color: var(--akzent); }
+  .hinweis { margin: .75rem 0 0; color: var(--leise); font-size: .95rem; }
+  .fehler { margin: .75rem 0 0; color: var(--fehler); font-weight: 600; }
+
+  .ergebnis {
+    margin-top: 1.5rem;
+    padding: 1.1rem 1.25rem 1.25rem;
+    border-radius: .75rem;
+    background: var(--flaeche);
+  }
+  .ergebnis p { margin: 0; }
+  .preis {
+    font-size: 3rem;
+    font-weight: 700;
+    line-height: 1.15;
+    font-variant-numeric: tabular-nums;
+  }
+  table { width: 100%; border-collapse: collapse; }
+  td { padding: .45rem 0; border-top: 1px solid var(--linie); vertical-align: top; }
+  td:last-child {
+    padding-left: 1rem;
+    text-align: right;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .ergebnis table { margin-top: .75rem; }
+  .strom { padding-top: .75rem; color: var(--leise); font-size: .95rem; }
+  .ergebnis p.strom { margin-top: .25rem; border-top: 1px solid var(--linie); }
+  .preisliste td:last-child { font-weight: 600; white-space: normal; }
+  ol { margin: 0; padding-left: 1.3rem; }
+  li { margin-bottom: .35rem; }
+  li::marker { color: var(--akzent); font-weight: 700; }
+  footer { margin-top: 2rem; color: var(--leise); font-size: .9rem; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Was kostet mein 3D-Druck?</h1>
+  <p class="unter">Für private Drucke, Testphase bis Ostern 2027</p>
+
+  <form id="formular" autocomplete="off" novalidate>
+    <div class="felder">
+      <div class="breit">
+        <label for="gramm">Filament</label>
+        <div class="feld"><input id="gramm" type="text" inputmode="decimal" maxlength="7"><span>Gramm</span></div>
+      </div>
+      <div>
+        <label for="stunden">Druckzeit</label>
+        <div class="feld"><input id="stunden" type="text" inputmode="decimal" maxlength="5" aria-label="Druckzeit, Stunden"><span>Std.</span></div>
+      </div>
+      <div>
+        <label for="minuten" aria-hidden="true">&nbsp;</label>
+        <div class="feld"><input id="minuten" type="text" inputmode="numeric" maxlength="5" aria-label="Druckzeit, Minuten"><span>Min.</span></div>
+      </div>
+      <label class="haken breit"><input id="eigenes" type="checkbox"> Ich bringe eigenes Filament mit</label>
+    </div>
+    <p class="hinweis">Beide Werte zeigt dir der Slicer nach dem Slicen an.</p>
+    <p class="fehler" id="fehler" role="alert" hidden>Bitte gib nur Zahlen ein, zum Beispiel 20 oder 12,5.</p>
+  </form>
+
+  <section class="ergebnis" aria-live="polite" aria-atomic="true">
+    <p>Dein Preis</p>
+    <p class="preis" id="preis">– €</p>
+    <p id="leer">Trage oben deine Werte ein.</p>
+    <div id="details" hidden>
+      <table>
+        <tr id="zeileFilament"><td id="filamentText"></td><td id="filamentCt"></td></tr>
+        <tr><td id="zeitText"></td><td id="zeitCt"></td></tr>
+        <tr><td id="rundungText"></td><td id="rundungCt"></td></tr>
+      </table>
+      <p class="strom" id="strom"></p>
+    </div>
+  </section>
+
+  <h2>Preise</h2>
+  <table class="preisliste">
+    <tr><td>Filament</td><td>5 ct pro Gramm</td></tr>
+    <tr><td>Druckzeit</td><td>0,30 € pro Stunde</td></tr>
+    <tr><td>Eigenes Filament</td><td>nur Druckzeit</td></tr>
+    <tr><td>Summe</td><td>auf volle 50 ct aufgerundet</td></tr>
+    <tr><td>Mindestpreis</td><td>1,00 € pro Druck</td></tr>
+  </table>
+
+  <h2>So geht’s</h2>
+  <ol>
+    <li>Schick deine G-Code- oder STL-Datei per E-Mail. Die Adresse steht auf dem Aushang.</li>
+    <li>Zahl den Betrag in die Kasse beim Drucker ein.</li>
+    <li>Der Unterricht hat immer Vorrang.</li>
+  </ol>
+
+  <footer>Deine Eingaben bleiben auf deinem Gerät und werden nicht gespeichert.</footer>
+</main>
+
+<script src="preis.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const zahl = (wert, stellen) =>
+    wert.toLocaleString("de-DE", { minimumFractionDigits: stellen, maximumFractionDigits: stellen });
+  const euro = (ct) => zahl(ct / 100, 2) + " €";
+
+  function dauer(minuten) {
+    const gesamt = Math.round(minuten);
+    const h = Math.floor(gesamt / 60);
+    const m = gesamt % 60;
+    return [h ? h + " Std." : "", m ? m + " Min." : ""].filter(Boolean).join(" ");
+  }
+
+  function aktualisieren() {
+    const eigenes = $("eigenes").checked;
+    $("gramm").disabled = eigenes;
+
+    const werte = {};
+    let ungueltig = false;
+    for (const id of ["gramm", "stunden", "minuten"]) {
+      const wert = leseZahl($(id).value);
+      const falsch = Number.isNaN(wert) && !(id === "gramm" && eigenes);
+      $(id).setAttribute("aria-invalid", String(falsch));
+      ungueltig = ungueltig || falsch;
+      werte[id] = wert;
+    }
+    $("fehler").hidden = !ungueltig;
+
+    const minuten = (werte.stunden || 0) * 60 + (werte.minuten || 0);
+    const fertig = !ungueltig && minuten > 0 && (eigenes || werte.gramm > 0);
+    $("details").hidden = !fertig;
+    $("leer").hidden = fertig;
+    if (!fertig) {
+      $("preis").textContent = "– €";
+      return;
+    }
+
+    const e = berechnePreis({ gramm: werte.gramm || 0, minuten, eigenesFilament: eigenes });
+    $("preis").textContent = euro(e.preisCt);
+    $("zeileFilament").hidden = eigenes;
+    $("filamentText").textContent =
+      "Filament, " + werte.gramm?.toLocaleString("de-DE") + " g";
+    $("filamentCt").textContent = euro(e.filamentCt);
+    $("zeitText").textContent = "Druckzeit, " + dauer(minuten);
+    $("zeitCt").textContent = euro(e.druckzeitCt);
+    $("rundungText").textContent = e.mindestpreisGilt
+      ? "Es gilt der Mindestpreis"
+      : "Auf volle 50 ct aufgerundet";
+    $("rundungCt").textContent = euro(e.preisCt);
+    $("strom").textContent =
+      "Zur Info: Der Druck braucht höchstens etwa " + zahl(e.kwh, 1) + " kWh Strom, das sind rund " +
+      Math.round(e.stromCt) + " ct. Du zahlst dafür nichts extra.";
+  }
+
+  $("formular").addEventListener("input", aktualisieren);
+  $("formular").addEventListener("submit", (ereignis) => ereignis.preventDefault());
+  aktualisieren();
+</script>
+</body>
+</html>
